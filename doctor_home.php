@@ -3,20 +3,35 @@
 session_start();
 include "connection.php";
 
-// Bảo mật: Chỉ Doctor được vào
+// 1. Kiểm tra Role
 if (!isset($_SESSION['user_id']) || $_SESSION['role'] != 'doctor') {
     header("Location: login.php");
     exit;
 }
 
-$doctor_id = $_SESSION['doctor_id'];
-$username = $_SESSION['username'];
+// 2. Lấy doctor_id (Xử lý trường hợp chưa có profile để tránh lỗi vòng lặp)
+if (!isset($_SESSION['doctor_id'])) {
+    // Thử lấy lại từ DB
+    $uid = $_SESSION['user_id'];
+    $q = mysqli_query($con, "SELECT doctor_id FROM doctors WHERE user_id='$uid'");
+    if (mysqli_num_rows($q) > 0) {
+        $d = mysqli_fetch_assoc($q);
+        $_SESSION['doctor_id'] = $d['doctor_id'];
+    } else {
+        $_SESSION['doctor_id'] = 0; // Gán tạm để không lỗi
+    }
+}
 
-// --- USE CASE: RECEIVE NOTIFICATIONS ---
-// Đếm số cuộc hẹn đang chờ xác nhận (Pending)
-$sql_notify = "SELECT COUNT(*) as count FROM appointments WHERE doctor_id = '$doctor_id' AND status = 'Pending'";
-$notify_row = mysqli_fetch_assoc(mysqli_query($con, $sql_notify));
-$pending_count = $notify_row['count'];
+$doctor_id = $_SESSION['doctor_id'];
+$username = $_SESSION['username']; 
+
+// Đếm số cuộc hẹn chờ duyệt
+$pending_count = 0;
+if ($doctor_id > 0) {
+    $sql_notify = "SELECT COUNT(*) as count FROM appointments WHERE doctor_id = '$doctor_id' AND status = 'Pending'";
+    $notify_row = mysqli_fetch_assoc(mysqli_query($con, $sql_notify));
+    $pending_count = $notify_row['count'];
+}
 ?>
 
 <!DOCTYPE html>
@@ -24,47 +39,66 @@ $pending_count = $notify_row['count'];
 <head>
     <meta charset="UTF-8">
     <title>Doctor Dashboard</title>
-    <style>
-        body { font-family: sans-serif; padding: 20px; }
-        .alert { background-color: #d4edda; color: #155724; padding: 15px; border: 1px solid #c3e6cb; border-radius: 5px; margin-bottom: 20px; }
-        .alert-warning { background-color: #fff3cd; color: #856404; border-color: #ffeeba; }
-        .grid-menu { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; max-width: 800px; }
-        .card { border: 1px solid #ddd; padding: 20px; border-radius: 8px; text-align: center; background: #f8f9fa; }
-        .card a { text-decoration: none; font-size: 18px; font-weight: bold; color: #007bff; }
-        .card:hover { background: #e2e6ea; }
-    </style>
+    <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <h1>Cổng thông tin Bác sĩ</h1>
-    <p>Xin chào, Bác sĩ <b><?php echo $username; ?></b></p>
+
+    <nav class="navbar">
+        <div class="nav-brand">DOCTOR PORTAL</div>
+        <div class="nav-links">
+            <a href="doctor_home.php">🏠 Dashboard</a>
+            <a href="doctor_schedule.php">📅 Lịch làm việc</a>
+            <a href="doctor_appointments.php">✅ Quản lý Hẹn</a>
+            <a href="doctor_profile.php">👤 Hồ sơ</a>
+            <a href="logout.php" class="btn-logout">Đăng xuất</a>
+        </div>
+    </nav>
+
+    <div class="alert" style="background-color: #e3f2fd; border-left: 5px solid #2196f3; color: #0d47a1;">
+        <h2>Xin chào, Bác sĩ <?php echo $username; ?></h2>
+        <p>Chúc bạn một ngày làm việc hiệu quả.</p>
+    </div>
     
     <?php if ($pending_count > 0): ?>
         <div class="alert alert-warning">
-            <strong>🔔 Thông báo mới:</strong> Bạn có <b><?php echo $pending_count; ?></b> cuộc hẹn mới đang chờ xác nhận! 
-            <a href="doctor_appointments.php">Xem ngay</a>
+            <strong>🔔 Cần xử lý gấp:</strong> Bạn có <b><?php echo $pending_count; ?></b> cuộc hẹn mới đang chờ xác nhận! 
+            <a href="doctor_appointments.php" style="margin-left:10px; text-decoration:underline; font-weight: bold;">Xem ngay</a>
         </div>
     <?php else: ?>
-        <div class="alert">Hiện tại không có yêu cầu đặt lịch mới nào.</div>
+        <div class="alert" style="background:#d4edda; color:#155724; border-color:#c3e6cb;">
+            Hiện tại không có yêu cầu đặt lịch mới nào.
+        </div>
     <?php endif; ?>
 
     <hr>
+    
     <h3>Menu Chức năng:</h3>
     <div class="grid-menu">
         <div class="card">
-            <a href="doctor_profile.php">👤 Quản lý Hồ sơ<br><small>(Manage Profile)</small></a>
+            <a href="doctor_schedule.php">
+                📅 Quản lý Lịch làm việc<br>
+                <small>Đăng ký giờ khám bệnh</small>
+            </a>
         </div>
         <div class="card">
-            <a href="doctor_schedule.php">📅 Quản lý Lịch làm việc<br><small>(Manage Schedule)</small></a>
+            <a href="doctor_appointments.php">
+                ✅ Quản lý Cuộc hẹn<br>
+                <small>Xác nhận hoặc hủy lịch</small>
+            </a>
         </div>
         <div class="card">
-            <a href="doctor_appointments.php">✅ Quản lý Cuộc hẹn<br><small>(Manage Appointments)</small></a>
+            <a href="doctor_appointments.php?view=confirmed">
+                📝 Ghi Bệnh Án<br>
+                <small>Chẩn đoán & Kê đơn thuốc</small>
+            </a>
         </div>
         <div class="card">
-            <a href="doctor_appointments.php?view=confirmed">📝 Ghi Bệnh Án<br><small>(Medical Records)</small></a>
+            <a href="doctor_profile.php">
+                👤 Quản lý Hồ sơ<br>
+                <small>Cập nhật thông tin chuyên môn</small>
+            </a>
         </div>
     </div>
 
-    <br><hr>
-    <a href="logout.php" style="color: red; font-weight: bold;">Đăng xuất</a>
 </body>
 </html>

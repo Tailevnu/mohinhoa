@@ -5,7 +5,7 @@ if (!isset($_SESSION['patient_id'])) header("Location: login.php");
 
 $patient_id = $_SESSION['patient_id'];
 
-// Join Medical Records -> Appointments (để check patient_id) -> Doctors
+// Lấy hồ sơ bệnh án
 $sql = "SELECT m.*, u.username as doctor_name, s.work_date
         FROM medical_records m
         JOIN appointments a ON m.appointment_id = a.appointment_id
@@ -18,24 +18,44 @@ $result = mysqli_query($con, $sql);
 ?>
 
 <!DOCTYPE html>
-<html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Hồ sơ Y tế</title>
+    <link rel="stylesheet" href="style.css">
+</head>
 <body>
-    <h2>Hồ sơ Y tế Cá nhân</h2>
-    <a href="patient_home.php">Quay lại trang chủ</a>
+    <nav class="navbar">
+        <div class="nav-brand">HOSPITAL SYSTEM</div>
+        <div class="nav-links">
+            <a href="patient_home.php">🏠 Trang chủ</a>
+            <a href="patient_profile.php">👤 Hồ sơ cá nhân</a>
+            <a href="search_doctor.php">🔍 Tìm Bác sĩ</a>
+            <a href="appointment_history.php">📅 Lịch sử khám</a>
+            <a href="view_medical_records.php">📂 Hồ sơ bệnh án</a>
+            <a href="logout.php" class="btn-logout">Đăng xuất</a>
+        </div>
+    </nav>
+
+    <h2>Hồ sơ Y tế / Bệnh án</h2>
     <hr>
     
     <?php if (mysqli_num_rows($result) > 0): ?>
-        <?php while ($rec = mysqli_fetch_assoc($result)): ?>
-            <div style="border: 1px solid #ccc; padding: 15px; margin-bottom: 15px; border-radius: 5px;">
-                <h3>Ngày khám: <?php echo $rec['work_date']; ?></h3>
-                <p><b>Bác sĩ phụ trách:</b> <?php echo $rec['doctor_name']; ?></p>
-                <p><b>Chẩn đoán (Diagnosis):</b> <?php echo $rec['diagnosis']; ?></p>
-                <p><b>Kế hoạch điều trị (Treatment):</b> <?php echo $rec['treatment_plan']; ?></p>
-                <p><b>Đơn thuốc (Prescription):</b> <?php echo $rec['prescription']; ?></p>
+        <div class="grid-menu" style="grid-template-columns: 1fr;"> <?php while ($rec = mysqli_fetch_assoc($result)): ?>
+            <div class="card" style="text-align: left; align-items: flex-start;">
+                <h3 style="color: #007bff; margin-top: 0;">📅 Ngày khám: <?php echo date("d/m/Y", strtotime($rec['work_date'])); ?></h3>
+                <p><b>👨‍⚕️ Bác sĩ phụ trách:</b> <?php echo $rec['doctor_name']; ?></p>
+                <hr style="width:100%; margin:10px 0;">
+                <p><b>🔍 Chẩn đoán:</b> <?php echo $rec['diagnosis']; ?></p>
+                <p><b>💊 Kế hoạch điều trị:</b> <?php echo $rec['treatment_plan']; ?></p>
+                <p><b>📝 Đơn thuốc:</b> <pre style="font-family:inherit; background:#f8f9fa; padding:10px; border-radius:5px;"><?php echo $rec['prescription']; ?></pre></p>
             </div>
         <?php endwhile; ?>
+        </div>
     <?php else: ?>
-        <p>Bạn chưa có hồ sơ bệnh án nào.</p>
+        <div class="alert alert-warning">
+            Bạn chưa có hồ sơ bệnh án nào. Hồ sơ sẽ xuất hiện sau khi bạn hoàn thành cuộc khám với bác sĩ.
+        </div>
     <?php endif; ?>
 </body>
 </html>

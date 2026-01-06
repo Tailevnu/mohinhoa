@@ -19,36 +19,65 @@ $result = mysqli_query($con, $sql);
 ?>
 
 <!DOCTYPE html>
-<html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Lịch sử cuộc hẹn</title>
+    <link rel="stylesheet" href="style.css">
+</head>
 <body>
-    <h2>Lịch sử Cuộc hẹn</h2>
-    <a href="patient_home.php">Quay lại trang chủ</a>
+    <nav class="navbar">
+        <div class="nav-brand">HOSPITAL SYSTEM</div>
+        <div class="nav-links">
+            <a href="patient_home.php">🏠 Trang chủ</a>
+            <a href="patient_profile.php">👤 Hồ sơ</a>
+            <a href="search_doctor.php">🔍 Tìm Bác sĩ</a>
+            <a href="appointment_history.php">📅 Lịch sử</a>
+            <a href="view_medical_records.php">📂 Bệnh án</a>
+            <a href="logout.php" class="btn-logout">Đăng xuất</a>
+        </div>
+    </nav>
+
+    <h2>Lịch sử Cuộc hẹn của bạn</h2>
     <hr>
     
-    <table border="1" cellpadding="10" width="100%">
-        <tr>
-            <th>Ngày đặt</th>
-            <th>Bác sĩ</th>
-            <th>Lịch khám</th>
-            <th>Trạng thái</th>
-        </tr>
-        <?php while ($row = mysqli_fetch_assoc($result)): ?>
-        <tr>
-            <td><?php echo $row['booking_date']; ?></td>
-            <td><?php echo $row['doctor_name']; ?></td>
-            <td>
-                <?php echo $row['start_time'] . ' - ' . $row['work_date']; ?>
-            </td>
-            <td>
-                <?php 
-                    if($row['appt_status'] == 'Pending') echo "<span style='color:orange'>Chờ xác nhận</span>";
-                    elseif($row['appt_status'] == 'Confirmed') echo "<span style='color:green'>Đã xác nhận</span>";
-                    elseif($row['appt_status'] == 'Cancelled') echo "<span style='color:red'>Đã hủy</span>";
-                    else echo $row['appt_status'];
-                ?>
-            </td>
-        </tr>
-        <?php endwhile; ?>
+    <table>
+        <thead>
+            <tr>
+                <th style="width: 30%;">Ngày đặt</th>
+                <th style="width: 25%;">Bác sĩ phụ trách</th>
+                <th style="width: 35%;">Thời gian khám</th>
+                <th style="width: 30%;">Trạng thái</th>
+            </tr>
+        </thead>
+        <tbody>
+            <?php if (mysqli_num_rows($result) > 0): ?>
+                <?php while ($row = mysqli_fetch_assoc($result)): ?>
+                <tr>
+                    <td><?php echo date("H:i - d/m/Y", strtotime($row['booking_date'])); ?></td>
+                    <td><b>BS. <?php echo $row['doctor_name']; ?></b></td>
+                    <td>
+                        <span style="color:#007bff; font-weight:bold;"><?php echo $row['start_time']; ?></span> <br> 
+                        Ngày <?php echo date("d/m/Y", strtotime($row['work_date'])); ?>
+                    </td>
+                    <td>
+                        <?php 
+                            $st = $row['appt_status'];
+                            if($st == 'Pending') echo "<span style='color:orange; font-weight:bold'>Chờ xác nhận</span>";
+                            elseif($st == 'Confirmed') echo "<span style='color:green; font-weight:bold'>Đã xác nhận</span>";
+                            elseif($st == 'Completed') echo "<span style='color:blue; font-weight:bold'>Đã khám xong</span>";
+                            elseif($st == 'Cancelled') echo "<span style='color:red; font-weight:bold'>Đã hủy</span>";
+                            else echo $st;
+                        ?>
+                    </td>
+                </tr>
+                <?php endwhile; ?>
+            <?php else: ?>
+                <tr>
+                    <td colspan="4" style="text-align:center;">Bạn chưa có cuộc hẹn nào. <a href="search_doctor.php">Đặt lịch ngay</a></td>
+                </tr>
+            <?php endif; ?>
+        </tbody>
     </table>
 </body>
 </html>

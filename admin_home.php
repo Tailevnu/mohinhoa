@@ -17,37 +17,54 @@ $username = $_SESSION['username'];
 <head>
     <meta charset="UTF-8">
     <title>Admin Dashboard</title>
-    <style>
-        body { font-family: sans-serif; padding: 20px; }
-        .grid-menu { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; max-width: 800px; margin-top: 20px; }
-        .card { border: 1px solid #ddd; padding: 30px; border-radius: 8px; text-align: center; background: #f8f9fa; box-shadow: 2px 2px 5px rgba(0,0,0,0.1); }
-        .card a { text-decoration: none; font-size: 20px; font-weight: bold; color: #dc3545; display: block; }
-        .card:hover { background: #e2e6ea; }
-        .welcome { background-color: #e9ecef; padding: 15px; border-radius: 5px; }
-    </style>
+    <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <div class="welcome">
-        <h1>Xin chào Quản Trị Viên (<?php echo $username; ?>)</h1>
-        <p>Hệ thống quản lý đặt lịch khám bệnh.</p>
+
+    <nav class="navbar">
+        <div class="nav-brand">ADMIN PORTAL</div>
+        <div class="nav-links">
+            <a href="admin_home.php">🏠 Dashboard</a>
+            <a href="admin_manage_users.php">👥 Người dùng</a>
+            <a href="admin_specialties.php">🏥 Chuyên khoa</a>
+            <a href="admin_appointments.php">📅 Lịch hẹn</a>
+            <a href="admin_reports.php">📊 Báo cáo</a>
+            <a href="logout.php" class="btn-logout">Đăng xuất</a>
+        </div>
+    </nav>
+
+    <div class="alert" style="background-color: #e9ecef; border-left: 5px solid #007bff;">
+        <h2>Xin chào, Quản Trị Viên <?php echo $username; ?></h2>
+        <p>Chào mừng trở lại hệ thống quản lý bệnh viện.</p>
     </div>
 
+    <h3>Truy cập nhanh:</h3>
     <div class="grid-menu">
         <div class="card">
-            <a href="admin_manage_users.php">👥 Quản lý Người dùng<br><small>(Manage Users)</small></a>
+            <a href="admin_manage_users.php">
+                👥 Quản lý Người dùng<br>
+                <small>Thêm, xóa tài khoản Bác sĩ/Bệnh nhân</small>
+            </a>
         </div>
         <div class="card">
-            <a href="admin_specialties.php">🏥 Quản lý Chuyên khoa<br><small>(Manage Specialties)</small></a>
+            <a href="admin_specialties.php">
+                🏥 Quản lý Chuyên khoa<br>
+                <small>Thêm sửa xóa danh mục khám</small>
+            </a>
         </div>
         <div class="card">
-            <a href="admin_appointments.php">📅 Giám sát Lịch hẹn<br><small>(Monitor Appointments)</small></a>
+            <a href="admin_appointments.php">
+                📅 Giám sát Lịch hẹn<br>
+                <small>Xem tất cả cuộc hẹn trong hệ thống</small>
+            </a>
         </div>
         <div class="card">
-            <a href="admin_reports.php">📊 Báo cáo & Thống kê<br><small>(System Reports)</small></a>
+            <a href="admin_reports.php">
+                📊 Báo cáo & Thống kê<br>
+                <small>Xem số liệu tổng quan</small>
+            </a>
         </div>
     </div>
 
-    <br><hr>
-    <a href="logout.php" style="color: red; font-weight: bold;">Đăng xuất</a>
 </body>
 </html>

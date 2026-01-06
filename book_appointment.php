@@ -9,56 +9,44 @@ $doctor_id = isset($_GET['doctor_id']) ? $_GET['doctor_id'] : 0;
 $msg = "";
 $error = "";
 
-// --- XỬ LÝ ĐẶT LỊCH (TRANSACTION) ---
+// --- XỬ LÝ ĐẶT LỊCH ---
 if (isset($_POST['btn_book'])) {
     $schedule_id = $_POST['schedule_id'];
-    
-    // 1. Lấy nội dung ghi chú và làm sạch dữ liệu (tránh lỗi SQL Injection) -- THÊM MỚI
     $notes = "";
     if (isset($_POST['notes'])) {
         $notes = mysqli_real_escape_string($con, $_POST['notes']);
     }
 
-    // Bắt đầu Transaction
     mysqli_begin_transaction($con);
-    
     try {
-        // 2. Kiểm tra lại trạng thái is_available của slot này
+        // Kiểm tra slot còn trống không (khóa dòng để tránh tranh chấp)
         $check_sql = "SELECT is_available FROM schedules WHERE schedule_id = '$schedule_id' FOR UPDATE";
         $check_res = mysqli_query($con, $check_sql);
         $slot = mysqli_fetch_assoc($check_res);
         
         if ($slot['is_available'] == 1) {
-            
-            // 3. Chèn vào bảng Appointments (CÓ THÊM CỘT notes) -- CẬP NHẬT
+            // Insert
             $insert_appt = "INSERT INTO appointments (patient_id, doctor_id, schedule_id, status, notes) 
                             VALUES ('$patient_id', '$doctor_id', '$schedule_id', 'Pending', '$notes')";
+            if (!mysqli_query($con, $insert_appt)) throw new Exception("Lỗi tạo cuộc hẹn: " . mysqli_error($con));
             
-            if (!mysqli_query($con, $insert_appt)) {
-                throw new Exception("Lỗi tạo cuộc hẹn: " . mysqli_error($con));
-            }
-            
-            // 4. Cập nhật Schedule thành 'hết chỗ'
+            // Update lịch
             $update_sched = "UPDATE schedules SET is_available = 0 WHERE schedule_id = '$schedule_id'";
-            if (!mysqli_query($con, $update_sched)) {
-                throw new Exception("Lỗi cập nhật lịch.");
-            }
+            if (!mysqli_query($con, $update_sched)) throw new Exception("Lỗi cập nhật lịch.");
             
-            // Nếu mọi thứ ổn, Commit
             mysqli_commit($con);
-            $msg = "Đặt lịch thành công! Vui lòng chờ xác nhận.";
+            echo "<script>alert('Đặt lịch thành công! Vui lòng chờ bác sĩ xác nhận.'); window.location='appointment_history.php';</script>";
         } else {
-            // Nếu vừa có người khác đặt mất
-            throw new Exception("Slot này vừa có người đặt. Vui lòng chọn giờ khác!");
+            throw new Exception("Tiếc quá! Slot này vừa có người khác đặt mất rồi.");
         }
         
     } catch (Exception $e) {
-        mysqli_rollback($con); // Hoàn tác nếu lỗi
+        mysqli_rollback($con);
         $error = $e->getMessage();
     }
 }
 
-// Lấy danh sách lịch TRỐNG (Available) của bác sĩ này
+// Lấy danh sách lịch TRỐNG
 $sql_slots = "SELECT * FROM schedules 
               WHERE doctor_id = '$doctor_id' 
               AND is_available = 1 
@@ -66,43 +54,53 @@ $sql_slots = "SELECT * FROM schedules
               ORDER BY work_date, start_time";
 $slots = mysqli_query($con, $sql_slots);
 
-// Lấy tên bác sĩ để hiển thị
+// Lấy tên bác sĩ
 $doc_info = mysqli_fetch_assoc(mysqli_query($con, "SELECT u.username FROM doctors d JOIN users u ON d.user_id = u.user_id WHERE d.doctor_id = '$doctor_id'"));
 ?>
 
 <!DOCTYPE html>
-<html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Đặt lịch hẹn</title>
+    <link rel="stylesheet" href="style.css">
+</head>
 <body>
+    <nav class="navbar">
+        <div class="nav-brand">HOSPITAL SYSTEM</div>
+        <div class="nav-links">
+            <a href="patient_home.php">🏠 Trang chủ</a>
+            <a href="search_doctor.php">🔍 Tìm Bác sĩ</a>
+        </div>
+    </nav>
+
     <h2>Đặt lịch hẹn với BS. <?php echo $doc_info['username']; ?></h2>
-    <a href="search_doctor.php">Quay lại tìm kiếm</a>
     <hr>
     
-    <?php if($msg) echo "<h3 style='color:green'>$msg</h3>"; ?>
-    <?php if($error) echo "<h3 style='color:red'>$error</h3>"; ?>
-    
-    <h3>Điền thông tin đặt khám:</h3>
+    <?php if($error) echo "<div class='alert' style='background:#f8d7da; color:#721c24;'>$error</div>"; ?>
     
     <?php if (mysqli_num_rows($slots) > 0): ?>
         <form method="POST">
-            <label><b>Chọn khung giờ:</b></label><br>
-            <select name="schedule_id" required size="5" style="width: 100%; max-width: 400px; padding: 5px; margin-bottom: 15px;">
+            <h3>1. Chọn thời gian khám:</h3>
+            <select name="schedule_id" required size="5" style="height: 150px;">
                 <?php while ($row = mysqli_fetch_assoc($slots)): ?>
-                    <option value="<?php echo $row['schedule_id']; ?>">
-                        Ngày <?php echo $row['work_date']; ?> | 
-                        <?php echo $row['start_time']; ?> - <?php echo $row['end_time']; ?>
+                    <option value="<?php echo $row['schedule_id']; ?>" style="padding:5px;">
+                        📅 Ngày <?php echo date("d/m/Y", strtotime($row['work_date'])); ?> 
+                        ⏰ <?php echo $row['start_time']; ?> - <?php echo $row['end_time']; ?>
                     </option>
                 <?php endwhile; ?>
             </select>
-            <br>
-
-            <label><b>Lý do khám / Triệu chứng (Gửi cho bác sĩ):</b></label><br>
-            <textarea name="notes" rows="4" style="width: 100%; max-width: 400px; padding: 10px;" placeholder="Ví dụ: Tôi bị đau đầu, ho nhẹ 3 ngày nay..."></textarea>
-            <br><br>
-
-            <button type="submit" name="btn_book" style="padding: 10px 20px; background: blue; color: white; cursor: pointer;">Xác nhận Đặt lịch</button>
+            
+            <h3>2. Mô tả triệu chứng (nếu có):</h3>
+            <textarea name="notes" rows="4" placeholder="Ví dụ: Tôi bị đau đầu, ho nhẹ 3 ngày nay..."></textarea>
+            
+            <button type="submit" name="btn_book" style="margin-top:20px; width:100%;">Xác nhận Đặt lịch</button>
         </form>
     <?php else: ?>
-        <p>Bác sĩ này hiện không có lịch trống.</p>
+        <div class="alert alert-warning">
+            Bác sĩ này hiện chưa có lịch trống nào. Vui lòng quay lại sau hoặc tìm bác sĩ khác.
+            <br><a href="search_doctor.php">Quay lại tìm kiếm</a>
+        </div>
     <?php endif; ?>
 </body>
 </html>

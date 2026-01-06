@@ -3,6 +3,7 @@
 session_start();
 include "connection.php";
 
+// 1. Kiểm tra đăng nhập và quyền hạn
 if (!isset($_SESSION['user_id']) || $_SESSION['role'] != 'patient') {
     header("Location: login.php");
     exit;
@@ -11,8 +12,7 @@ if (!isset($_SESSION['user_id']) || $_SESSION['role'] != 'patient') {
 $patient_id = $_SESSION['patient_id'];
 $username = $_SESSION['username'];
 
-// -- CHỨC NĂNG: RECEIVE NOTIFICATIONS --
-// Tìm các cuộc hẹn sắp diễn ra trong 24h tới
+// 2. Lấy thông báo: Các cuộc hẹn đã duyệt (Confirmed) sắp diễn ra trong 24h tới
 $sql_notify = "SELECT a.*, u.username as doctor_name, s.work_date, s.start_time 
                FROM appointments a
                JOIN doctors d ON a.doctor_id = d.doctor_id
@@ -29,53 +29,89 @@ $notifications = mysqli_query($con, $sql_notify);
 <head>
     <meta charset="UTF-8">
     <title>Patient Portal</title>
-    <style>
-        body { font-family: sans-serif; padding: 20px; }
-        .alert { background-color: #fff3cd; color: #856404; padding: 10px; margin-bottom: 20px; border: 1px solid #ffeeba; border-radius: 5px;}
-        .menu-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; max-width: 800px; }
-        .menu-item { border: 1px solid #ddd; padding: 20px; text-align: center; border-radius: 8px; background: #f9f9f9; }
-        .menu-item a { text-decoration: none; color: #007bff; font-weight: bold; font-size: 18px; }
-        .menu-item:hover { background: #e9ecef; }
-    </style>
+    <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <h1>Xin chào, <?php echo $username; ?></h1>
+
+    <nav class="navbar">
+        <div class="nav-brand">HOSPITAL SYSTEM</div>
+        
+        <div class="nav-links">
+            <a href="patient_home.php">🏠 Trang chủ</a>
+            <a href="patient_profile.php">👤 Hồ sơ</a>
+            <a href="search_doctor.php">🔍 Tìm Bác sĩ</a>
+            <a href="appointment_history.php">📅 Lịch sử khám</a>
+            <a href="view_medical_records.php">📂 Hồ sơ bệnh án</a>
+            <a href="logout.php" class="btn-logout">Đăng xuất</a>
+        </div>
+    </nav>
+
+    <div style="margin-bottom: 20px;">
+        <h2 style="color: #007bff;">Xin chào, <?php echo $username; ?> 👋</h2>
+        <p style="color: #666;">Chào mừng bạn quay trở lại. Hãy theo dõi sức khỏe của mình nhé.</p>
+    </div>
     
     <?php if (mysqli_num_rows($notifications) > 0): ?>
-        <div class="alert">
-            <strong>🔔 Thông báo:</strong> Bạn có cuộc hẹn sắp tới!
-            <ul>
+        <div class="notification-box">
+            <div class="notification-header">
+                <span style="font-size: 24px;">🔔</span>
+                <h3>Lịch hẹn sắp tới (24h)</h3>
+            </div>
+            
+            <ul class="notif-list">
                 <?php while ($notif = mysqli_fetch_assoc($notifications)): ?>
-                    <li>
-                        Bác sĩ: <b><?php echo $notif['doctor_name']; ?></b> vào lúc 
-                        <?php echo $notif['start_time'] . " ngày " . $notif['work_date']; ?>
+                    <li class="notif-item">
+                        <div style="flex: 1;">
+                            <span style="color: #555;">Bạn có lịch khám với:</span><br>
+                            <span class="notif-doctor">Bác sĩ <?php echo $notif['doctor_name']; ?></span>
+                        </div>
+                        <div style="text-align: right;">
+                            <div class="notif-time">
+                                ⏰ <?php echo date("H:i", strtotime($notif['start_time'])); ?>
+                            </div>
+                            <small style="display:block; margin-top:5px; font-weight:bold; color:#e65100;">
+                                <?php echo date("d/m/Y", strtotime($notif['work_date'])); ?>
+                            </small>
+                        </div>
                     </li>
                 <?php endwhile; ?>
             </ul>
         </div>
     <?php else: ?>
-        <p><i>Không có thông báo mới.</i></p>
+        <div class="alert" style="background-color: #f8f9fa; border: 1px dashed #ccc; color: #6c757d; text-align: center; margin-bottom: 30px;">
+            🎉 Bạn không có lịch hẹn nào cần chú ý trong hôm nay.
+        </div>
     <?php endif; ?>
 
     <hr>
     
-    <h3>Menu Chức năng:</h3>
-    <div class="menu-grid">
-        <div class="menu-item">
-            <a href="patient_profile.php">👤 Quản lý Hồ sơ<br><small>(Manage Profile)</small></a>
+    <h3>Dịch vụ của bạn:</h3>
+    <div class="grid-menu">
+        <div class="card">
+            <a href="search_doctor.php">
+                🔍 Tìm Bác sĩ & Đặt lịch<br>
+                <small>Xem danh sách bác sĩ giỏi</small>
+            </a>
         </div>
-        <div class="menu-item">
-            <a href="search_doctor.php">🔍 Tìm Bác sĩ & Đặt lịch<br><small>(Search & Book)</small></a>
+        <div class="card">
+            <a href="appointment_history.php">
+                📅 Lịch sử khám bệnh<br>
+                <small>Theo dõi trạng thái cuộc hẹn</small>
+            </a>
         </div>
-        <div class="menu-item">
-            <a href="appointment_history.php">📅 Lịch sử Cuộc hẹn<br><small>(View History)</small></a>
+        <div class="card">
+            <a href="view_medical_records.php">
+                📂 Hồ sơ Bệnh án<br>
+                <small>Xem đơn thuốc và chẩn đoán</small>
+            </a>
         </div>
-        <div class="menu-item">
-            <a href="view_medical_records.php">📂 Hồ sơ Y tế<br><small>(View Medical Records)</small></a>
+        <div class="card">
+            <a href="patient_profile.php">
+                👤 Hồ sơ Cá nhân<br>
+                <small>Cập nhật thông tin liên hệ</small>
+            </a>
         </div>
     </div>
 
-    <br><hr>
-    <a href="logout.php" style="color: red; font-weight: bold;">Đăng xuất</a>
 </body>
 </html>
